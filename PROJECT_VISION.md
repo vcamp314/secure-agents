@@ -56,13 +56,24 @@ Agents that may be exposed to prompt injection or untrusted content must be isol
 - Public or untrusted content must never become an implicit control channel into orchestration or privileged execution.
 
 ## Proposed Agent Roles
+
+Roles are **operational names** for compositions of a **trust / privilege environment** plus
+**granted skills/tools** — not separate code classes. One generic runner; chat,
+orchestration, untrusted workers, privileged workers, and later roles are declared in
+config. See [`CODE_ARCHITECTURE.md`](./CODE_ARCHITECTURE.md).
+
+> Roles are data. The runner is one. Topology is which roles a process is allowed to become.
+
 ### 1. Chat Agent
-The user-facing chat agent sits between the user and the orchestration layer.
+User-facing entry between the user and orchestration.
+
+Composition (conceptually): no-privilege (or near-zero) environment + tools such as
+memory read and escalate.
 
 Responsibilities:
 - Respond quickly when the request can be handled with conversation and memory alone
 - Provide immediate acknowledgment when deeper work is needed
-- Escalate non-trivial tasks to the orchestration layer
+- Escalate non-trivial tasks to the orchestration agent
 - Act as a controlled gateway for memory reads and writes
 
 Constraints:
@@ -70,17 +81,21 @@ Constraints:
 - No direct access to sensitive systems
 - Memory writes must be tightly controlled to reduce prompt-injection poisoning
 
-This role is especially important for responsiveness in voice or real-time interactions.
+Especially important for responsiveness in voice or real-time interactions.
 
 ### 2. Orchestration Agent
-The orchestration agent receives escalated requests and coordinates execution.
+Receives escalations and coordinates execution.
+
+Composition (conceptually): control-plane role with scheduling / confirmation / routing
+skills — not web, email, or file tools. Configured as a role; implemented as trusted
+host-side mechanism because it owns lifecycle of other instances.
 
 Responsibilities:
 - Evaluate user requests for danger or policy risk
 - Ask for confirmation on dangerous or high-impact actions
 - Potentially trigger out-of-band warnings or confirmations in the future
 - Break requests into smaller tasks
-- Route subtasks to the correct isolated agents
+- Route subtasks to the correct isolated roles
 - Coordinate completion of safe multi-step workflows
 
 Constraints:
@@ -89,7 +104,10 @@ Constraints:
 - Must not become a bridge for prompt injection from public data into privileged flows
 
 ### 3. Untrusted Content Agents
-These agents handle public or potentially adversarial content.
+Handle public or potentially adversarial content.
+
+Composition: untrusted / unprivileged environment + narrowly granted tools (e.g. web
+fetch). Emergent jobs like “web search” or “email summary” are config + task, not classes.
 
 Examples:
 - Web search
@@ -108,7 +126,10 @@ Constraints:
 These agents should be physically unable to touch critical systems.
 
 ### 4. Privileged Action Agents
-These agents handle sensitive or high-impact actions.
+Handle sensitive or high-impact actions.
+
+Composition: privileged environment + tools such as file read/write or trusted APIs; no
+public-web / untrusted-content ingestion.
 
 Examples:
 - Editing private files
@@ -127,7 +148,7 @@ Constraints:
 These agents should only act on trusted user-originated intent and carefully structured task instructions.
 
 ### 5. Memory Management Agent
-This agent is responsible for keeping memory useful and bounded over time.
+Keep memory useful and bounded over time. Same composition model when introduced.
 
 Possible future responsibilities:
 - Prevent context creep
@@ -135,12 +156,13 @@ Possible future responsibilities:
 - Tag, rank, or retrieve historical context
 - Rebuild active context from longer-term memory when needed
 
-The implementation details are intentionally deferred, but memory should be treated as a security-sensitive subsystem.
+Implementation details are deferred; memory is a security-sensitive subsystem.
 
 ### 6. Prompt-Injection Inspection Agent
-A zero-privilege agent should inspect untrusted content for prompt-injection or other adversarial patterns before downstream handling.
+Zero-privilege composition that inspects untrusted content for prompt injection or other
+adversarial patterns before downstream handling.
 
-This may later evolve into:
+May later evolve into:
 - Prompt-injection detection
 - Content risk scoring
 - Source flagging or blacklisting
@@ -185,26 +207,33 @@ The project should run well on the user's local machine, including with local LL
 
 Local model support is a requirement, not an optional extra. Cloud providers should be treated as configurable extensions rather than the core dependency.
 
+The same role composition language should support:
+- **Local all-in-one:** entrypoint config stands up chat, orchestration, and workers on one machine
+- **Distributed:** each node receives env/config for a subset of roles (privilege + tools), without job-specific service classes
+
+Strong isolation defaults to a fresh microVM (or equivalent) per job on the worker host. Load balancers front APIs and capacity pools, not ephemeral agent VMs. Details in [`CODE_ARCHITECTURE.md`](./CODE_ARCHITECTURE.md).
+
 ## Open Questions
 - What is the first thin vertical slice that proves the architecture without overreaching?
-- What exact trust levels and capability profiles should each agent class have?
-- What communication protocol should exist between agent classes?
+- What exact trust profiles and tool grants should each role declare?
+- What communication protocol should exist between roles?
 - How should memory be stored, summarized, indexed, and rebuilt safely?
 - What degree of human confirmation should be required for different action classes?
-- How should local and cloud models be selected, swapped, or mixed per agent role?
+- How should local and cloud models be selected, swapped, or mixed per role?
 - How should competitive analysis be structured so it informs priorities without causing scope drift?
 
 ## Proposed Near-Term Focus
 ### Phase 1: Clarify the architecture
-- Define trust boundaries and agent classes
+- Define trust boundaries and role compositions (profile + tools)
 - Define allowed communication paths
-- Define privilege profiles and tool access per agent type
+- Define privilege profiles and tool access per role
+- Define entrypoint config for local vs subset (distributed) deployments
 
 ### Phase 2: Build a minimal secure prototype
-- User-facing chat agent
-- Orchestration agent
-- At least one untrusted-content agent
-- At least one privileged action agent
+- User-facing chat role
+- Orchestration (control-plane) role
+- At least one untrusted-content worker role
+- At least one privileged-action worker role
 - Safe handoff and result-return rules
 
 ### Phase 3: Add memory safely

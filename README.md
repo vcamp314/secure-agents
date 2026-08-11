@@ -2,4 +2,6 @@
 
 Secure AI personal assistant project.
 
-Start with the project vision and security-first product direction in `PROJECT_VISION.md`.
+- Vision and product direction: [`PROJECT_VISION.md`](./PROJECT_VISION.md)
+- Code organization, roles-as-config, local vs distributed: [`CODE_ARCHITECTURE.md`](./CODE_ARCHITECTURE.md)
+- Thin first slice: [`PROPOSED_MVP.md`](./PROPOSED_MVP.md)

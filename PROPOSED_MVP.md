@@ -5,18 +5,22 @@
 
 We will revisit and refine this list before locking direction.
 
-## Core agents (minimum viable trust boundary)
+## Core roles (minimum viable trust boundary)
 
-- Chat agent (user-facing entry point, no privileged tools).
-- Orchestration agent (receives escalations, routes subtasks, requests confirmation).
-- One untrusted-content agent (e.g., web fetch/search).
-- One privileged-action agent (e.g., local file read/write in a defined workspace).
+Roles are config compositions of a trust/privilege profile + granted tools — not separate
+agent classes. Same generic runner; local entrypoint stands up all of these together for
+the MVP. See [`CODE_ARCHITECTURE.md`](./CODE_ARCHITECTURE.md).
+
+- Chat role (no-privilege + memory/escalate-style tools; user-facing entry).
+- Orchestration role (control-plane: escalations, routing, confirmation).
+- One untrusted-content worker role (e.g., profile + `web_fetch` / search).
+- One privileged-action worker role (e.g., profile + local file read/write in a defined workspace).
 
 ## Security foundation (the whole point of the MVP)
 
-- Each agent runs in an OS-level sandbox (container) with only explicitly mounted paths.
-- Untrusted agent has no network egress except an approved path; privileged agent has no access to untrusted/public content.
-- Structured, inspectable message-passing between agents (enforces one-way trust flow — no free-form text hand-offs).
+- Each job runs in an OS-level sandbox (container/microVM) with only explicitly mounted paths.
+- Untrusted worker has no network egress except an approved path; privileged worker has no access to untrusted/public content.
+- Structured, inspectable message-passing between roles (enforces one-way trust flow — no free-form text hand-offs).
 - Human confirmation prompt before any privileged/high-impact action.
 - Basic audit log of all agent I/O.
 
@@ -33,9 +37,9 @@ We will revisit and refine this list before locking direction.
 
 User asks something requiring both untrusted and privileged work (e.g., "look up X on the web and save a summary to a file"); the request flows:
 
-chat → orchestration → untrusted agent (isolated) → back to user / privileged agent
+chat → orchestration → untrusted worker (isolated) → back to user / privileged worker
 
-…with confirmation on the file write, and the untrusted content never reaching the privileged agent or orchestration as control input.
+…with confirmation on the file write, and the untrusted content never reaching the privileged worker or orchestration as control input.
 
 ## Explicitly out of scope for Sprint 1
 
