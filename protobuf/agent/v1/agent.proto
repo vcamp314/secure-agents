@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package agent.v1;
+
+option go_package = "github.com/vcamp314/secure-agents/backend/lib/gen/pb/agent/v1;agentv1";
+
+// Placeholder contract for a future SubmitRequest RPC (HTTP/gRPC clients).
+// Day-1 CLIs do not depend on generated stubs yet.
+message SubmitRequest {
+  string message = 1;
+}
+
+message SubmitResponse {
+  string impl = 1;
+  string role = 2;
+  string profile = 3;
+  string action = 4;
+  string reply = 5;
+}
+
+service AgentService {
+  rpc Submit(SubmitRequest) returns (SubmitResponse);
+}

@@ -1,0 +1,30 @@
+# Shared role and profile definitions.
+# Both Go and Rust CLIs load this file so the bake-off stays comparable.
+
+[profile.no-privilege]
+isolation = "none"
+allowed_tools = ["memory_read", "escalate"]
+
+[profile.untrusted-unprivileged]
+isolation = "microvm"
+allowed_tools = ["web_fetch"]
+
+[profile.privileged]
+isolation = "microvm"
+allowed_tools = ["fs_read", "fs_write"]
+
+[role.chat]
+profile = "no-privilege"
+tools = ["memory_read", "escalate"]
+
+[role.orchestrator]
+profile = "control-plane"
+tools = ["schedule_job", "request_confirmation"]
+
+[role.untrusted-worker]
+profile = "untrusted-unprivileged"
+tools = ["web_fetch"]
+
+[role.privileged-worker]
+profile = "privileged"
+tools = ["fs_read", "fs_write"]

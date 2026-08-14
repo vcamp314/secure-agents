@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Go
+backend/go-agent/bin/
+backend/go-agent/dist/
+*.exe
+*.test
+*.out
+vendor/
+
+# Rust
+backend/rust-agent/target/
+**/*.rs.bk
+
+# Protobuf / buf
+.buf/
+protobuf/gen/
+
+# Local tooling
+.direnv/
+.mise.toml.local
