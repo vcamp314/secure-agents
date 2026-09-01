@@ -9,12 +9,15 @@ This repo currently runs a **Go vs Rust bake-off**: two parallel CLI implementat
 From the repo root:
 
 ```bash
-# Go CLI
+# Go CLI — simple chat
 cd backend/go-agent
 go run ./cmd/cli --config ../../config/roles.toml "hello"
-go run ./cmd/cli --config ../../config/roles.toml "please search the web"
 
-# Rust CLI
+# Go CLI — full MVP flow (web fetch + confirmed file write)
+go run ./cmd/cli --config ../../config/roles.toml --yes --workspace ./workspace \
+  "look up secure agents on the web and save a summary to notes.txt"
+
+# Rust CLI (stub escalate only)
 cd backend/rust-agent
 cargo run -- --config ../../config/roles.toml "hello"
 cargo run -- --config ../../config/roles.toml "please search the web"
