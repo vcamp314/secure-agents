@@ -14,8 +14,11 @@ type File struct {
 }
 
 type Profile struct {
-	Isolation    string   `toml:"isolation"`
-	AllowedTools []string `toml:"allowed_tools"`
+	Isolation            string   `toml:"isolation"`
+	Egress               string   `toml:"egress"`
+	AllowedTools         []string `toml:"allowed_tools"`
+	RequiresConfirmation []string `toml:"requires_confirmation"`
+	Mounts               []string `toml:"mounts"`
 }
 
 type Role struct {
@@ -44,20 +47,33 @@ func (f *File) Validate() error {
 	if f.Role == nil || len(f.Role) == 0 {
 		return fmt.Errorf("config: no roles defined")
 	}
-	chat, ok := f.Role["chat"]
-	if !ok {
-		return fmt.Errorf("config: missing role.chat")
+	required := []string{"chat", "orchestrator", "untrusted-worker", "privileged-worker"}
+	for _, name := range required {
+		if _, ok := f.Role[name]; !ok {
+			return fmt.Errorf("config: missing role.%s", name)
+		}
 	}
+	chat := f.Role["chat"]
 	if chat.Profile == "" {
 		return fmt.Errorf("config: role.chat missing profile")
 	}
-	// control-plane may be declared only on the role; profiles map is optional for it.
 	if chat.Profile != "control-plane" {
 		if f.Profile == nil {
 			return fmt.Errorf("config: no profiles defined")
 		}
 		if _, ok := f.Profile[chat.Profile]; !ok {
 			return fmt.Errorf("config: role.chat references unknown profile %q", chat.Profile)
+		}
+	}
+	for name, role := range f.Role {
+		if role.Profile == "control-plane" {
+			continue
+		}
+		if f.Profile == nil {
+			return fmt.Errorf("config: no profiles defined")
+		}
+		if _, ok := f.Profile[role.Profile]; !ok {
+			return fmt.Errorf("config: role.%s references unknown profile %q", name, role.Profile)
 		}
 	}
 	return nil
@@ -70,4 +86,32 @@ func (f *File) ChatRole() (Role, error) {
 		return Role{}, fmt.Errorf("config: missing role.chat")
 	}
 	return r, nil
+}
+
+// RoleByName returns a role by name.
+func (f *File) RoleByName(name string) (Role, error) {
+	r, ok := f.Role[name]
+	if !ok {
+		return Role{}, fmt.Errorf("config: missing role.%s", name)
+	}
+	return r, nil
+}
+
+// ProfileByName returns a profile by name.
+func (f *File) ProfileByName(name string) (Profile, error) {
+	p, ok := f.Profile[name]
+	if !ok {
+		return Profile{}, fmt.Errorf("config: missing profile.%s", name)
+	}
+	return p, nil
+}
+
+// ToolRequiresConfirmation reports whether a tool needs human approval for a profile.
+func (p Profile) ToolRequiresConfirmation(tool string) bool {
+	for _, t := range p.RequiresConfirmation {
+		if t == tool {
+			return true
+		}
+	}
+	return false
 }

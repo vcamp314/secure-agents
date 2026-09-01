@@ -3,15 +3,20 @@
 
 [profile.no-privilege]
 isolation = "none"
+egress = "none"
 allowed_tools = ["memory_read", "escalate"]
 
 [profile.untrusted-unprivileged]
 isolation = "microvm"
+egress = "gateway:web-allowlist"
 allowed_tools = ["web_fetch"]
 
 [profile.privileged]
 isolation = "microvm"
+egress = "gateway:trusted-target-only"
 allowed_tools = ["fs_read", "fs_write"]
+requires_confirmation = ["fs_write"]
+mounts = ["workspace:rw"]
 
 [role.chat]
 profile = "no-privilege"

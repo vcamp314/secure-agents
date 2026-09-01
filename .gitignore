@@ -17,7 +17,7 @@ backend/go-agent/dist/
 *.exe
 *.test
 *.out
-vendor/
+backend/go-agent/workspace/
 
 # Rust
 backend/rust-agent/target/

@@ -34,3 +34,15 @@
 **Decision:** Roles = security profile + tool grants (+ role policy). One generic runner per language; entrypoint config decides which roles a process becomes (local all-in-one vs distributed subsets). Documented in `CODE_ARCHITECTURE.md`.
 
 **Revisit if:** Control-plane vs worker packaging needs separate deployable artifacts for supply-chain hardening (code not present on untrusted nodes).
+
+## ADR-004: Go MVP uses DevProvider sandbox (in-process)
+
+**Status:** Accepted (MVP / dev)
+
+**Context:** Sprint 1 requires OS-level isolation (microVM/container) per profile, but shipping real Kata/gVisor/Docker backends is a large dependency for the first vertical slice.
+
+**Decision:** Implement `sandbox.DevProvider` in Go that enforces profile tool grants, egress checks, and workspace path rules in-process. Config still declares `isolation = "microvm"` so production backends can swap in without role changes. Audit sink records sandbox start/complete events.
+
+**Alternatives rejected:** Blocking MVP on Docker/Kata integration — delays proving trust-flow and confirmation UX.
+
+**Revisit if:** A concrete isolation runtime is chosen for production; replace DevProvider with a real `SandboxProvider` backend while keeping the same `JobSpec` contract.
