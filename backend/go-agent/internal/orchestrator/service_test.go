@@ -87,6 +87,26 @@ func TestHandleEscalationConfirmationDenied(t *testing.T) {
 	}
 }
 
+func TestHandleEscalationPrivilegedWriteFailure(t *testing.T) {
+	workspace := t.TempDir()
+	if err := os.Chmod(workspace, 0o555); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	svc := testService(t, workspace, func(string) bool { return true })
+
+	msg := "look up secure agents on the web and save a summary to notes.txt"
+	result, err := svc.HandleEscalation(context.Background(), msg)
+	if err != nil {
+		t.Fatalf("HandleEscalation: %v", err)
+	}
+	if result.Action != core.ActionFailed {
+		t.Fatalf("action = %q, want failed", result.Action)
+	}
+	if len(result.Jobs) != 2 || result.Jobs[1].Success {
+		t.Fatalf("expected failed privileged job, jobs=%+v", result.Jobs)
+	}
+}
+
 func contains(s, sub string) bool {
 	return len(sub) == 0 || (len(s) >= len(sub) && stringIndex(s, sub) >= 0)
 }

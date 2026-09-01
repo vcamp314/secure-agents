@@ -60,6 +60,9 @@ func (s *Service) HandleEscalation(ctx context.Context, message string) (FlowRes
 			return FlowResult{}, err
 		}
 		jobs = append(jobs, result)
+		if failed, flow := failedJobResult(result, jobs, artifact, nil); failed {
+			return flow, nil
+		}
 		if result.Artifact != nil {
 			artifact = result.Artifact
 			if !s.Policy.MayPassToControlPlane(*artifact) {
@@ -138,6 +141,9 @@ func (s *Service) HandleEscalation(ctx context.Context, message string) (FlowRes
 		return FlowResult{}, err
 	}
 	jobs = append(jobs, privResult)
+	if failed, flow := failedJobResult(privResult, jobs, artifact, confirmation); failed {
+		return flow, nil
+	}
 
 	reply := fmt.Sprintf("Saved summary to %s. %s", intent.FilePath, privResult.Output)
 	return FlowResult{
@@ -147,4 +153,28 @@ func (s *Service) HandleEscalation(ctx context.Context, message string) (FlowRes
 		Confirmation: confirmation,
 		Jobs:         jobs,
 	}, nil
+}
+
+func failedJobResult(result core.JobResult, jobs []core.JobResult, artifact *core.ArtifactRef, confirmation *core.Confirmation) (bool, FlowResult) {
+	if result.Success {
+		return false, FlowResult{}
+	}
+	return true, failedJobResultFromJobs(jobs, artifact, confirmation)
+}
+
+func failedJobResultFromJobs(jobs []core.JobResult, artifact *core.ArtifactRef, confirmation *core.Confirmation) FlowResult {
+	reply := "Orchestration failed."
+	if len(jobs) > 0 {
+		last := jobs[len(jobs)-1]
+		if last.Error != "" {
+			reply = fmt.Sprintf("Job failed: %s", last.Error)
+		}
+	}
+	return FlowResult{
+		Action:       core.ActionFailed,
+		Reply:        reply,
+		Artifact:     artifact,
+		Confirmation: confirmation,
+		Jobs:         jobs,
+	}
 }

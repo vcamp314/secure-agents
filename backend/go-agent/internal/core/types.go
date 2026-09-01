@@ -9,6 +9,7 @@ const (
 	ActionOrchestrated        = "orchestrated"
 	ActionConfirmationNeeded  = "confirmation_needed"
 	ActionConfirmationDenied  = "confirmation_denied"
+	ActionFailed              = "failed"
 )
 
 // MessageKind classifies structured inter-role messages.
